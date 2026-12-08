@@ -1,9 +1,9 @@
 # Bash to the Future
-## Beginner's Guide to Linux User Offboarding with Bash
+## Today’s lab: Build and test `poofuser.sh`
 
-**Project:** `poofuser.sh`  
-**Level:** Beginner  
-**Environment:** RHEL-compatible Linux lab
+Beginner level | RHEL-compatible Linux
+
+This guide covers the user-offboarding script we built and tested in today’s session, starting with the usage function and ending with functional validation.
 
 ## 1. What are we building?
 
@@ -25,186 +25,9 @@ The `-r` option requires `-d`. Account expiration is not the same as deleting an
 
 > Use only disposable accounts on your assigned lab. The finished script performs real deletion. Do not test it on your own account or a production server.
 
-## 2. Prepare your environment
+## 2. Functions and stream redirection
 
-A terminal is a program that lets you enter commands. Bash is a shell that interprets those commands. A script is a text file containing commands that Bash can execute in order.
-
-```bash
-whoami
-hostname
-pwd
-bash --version
-```
-
-`whoami` shows your username, `hostname` identifies the computer, `pwd` prints your current directory, and `bash --version` displays the Bash version.
-
-Create a practice directory:
-
-```bash
-mkdir -p ~/bash-functions
-cd ~/bash-functions
-vi poofuser.sh
-```
-
-`mkdir -p` creates a directory and any missing parent directories. `~` represents your home directory. `cd` changes directories. `vi` opens a text editor. Press `i` to insert text, Escape to leave insert mode, then type `:wq` and press Enter to save and quit.
-
-For the workshop Git workflow, edit in VS Code on your personal computer, commit and push to your personal fork, then pull into your Linux lab and test there. The terminal editor is an alternative for isolated practice. Do not mix uncommitted lab edits with a Git pull.
-
-Check the archive tools:
-
-```bash
-command -v tar
-command -v gzip
-```
-
-If either is missing, install it on your lab (with permission):
-
-```bash
-sudo dnf install -y tar gzip
-```
-
-`sudo` runs an authorized command with elevated privileges. `dnf` manages software packages on RHEL-compatible Linux. `install` requests installation and `-y` answers yes to confirmation prompts.
-
-## 3. Your first script
-
-Start with this small example:
-
-```bash
-#!/bin/bash
-# Display a greeting
-echo 'Hello, Linux administrator!'
-```
-
-- `#!/bin/bash` is the shebang. It selects Bash at that path when the script is executed directly.
-- A line beginning with `#` is a comment, except for the special shebang.
-- `echo` displays text.
-
-Another common shebang is `#!/usr/bin/env bash`, which finds Bash using `PATH`. We use `/bin/bash` for our controlled Linux lab. Running `bash poofuser.sh` explicitly selects Bash regardless of the shebang.
-
-```bash
-chmod +x poofuser.sh
-./poofuser.sh
-```
-
-`chmod +x` adds execute permission. `./` means the current directory. You can also run `bash poofuser.sh` without adding execute permission.
-
-## 4. Variables, quotes and user input
-
-A variable stores a value. Do not put spaces around the assignment operator.
-
-```bash
-ARCHIVE_DIR='/archive'
-echo "$ARCHIVE_DIR"
-echo "Archive location: ${ARCHIVE_DIR}"
-```
-
-Assigning `/archive` does not create the directory. `$ARCHIVE_DIR` and `${ARCHIVE_DIR}` expand the variable. Braces help separate the name from surrounding text.
-
-```bash
-name='John Smith'
-printf '%s\n' "$name"
-printf '%s\n' '$name'
-```
-
-Double quotes allow variable expansion while keeping spaces together. Single quotes preserve literal text. Unquoted expansions can undergo word splitting and filename expansion. `printf` prints formatted text, `%s` represents a string, and `\n` starts a new line.
-
-```bash
-IFS= read -r -p 'Enter a username: ' USERNAME
-printf 'Username: %s\n' "$USERNAME"
-```
-
-`read` accepts input, `-r` preserves backslashes, `-p` displays a prompt, and `IFS=` prevents trimming surrounding whitespace. Our final script uses command-line arguments instead of interactive input so it can automate multiple accounts.
-
-A shell variable is not automatically available to child processes. Try:
-
-```bash
-unset workshop_name
-workshop_name='Bash to the Future'
-bash -c 'echo "$workshop_name"'
-export workshop_name
-bash -c 'echo "$workshop_name"'
-```
-
-`unset` removes a variable, `bash -c` executes a command string in a child Bash process, and `export` makes the variable available to child processes.
-
-## 5. Conditional statements and operators
-
-A conditional statement lets Bash make a decision.
-
-```bash
-if [[ "$USERNAME" == 'john' ]]; then
-    echo 'John selected'
-else
-    echo 'Another user selected'
-fi
-```
-
-`if` begins the decision, `[[ ... ]]` evaluates a Bash condition, `then` begins the true branch, `else` handles the false branch, and `fi` closes the statement. Spaces around the operators and brackets matter.
-
-| Operator | Meaning | Example condition |
-|---|---|---|
-| `-z` | String is empty | `[[ -z "$name" ]]` |
-| `-n` | String is not empty | `[[ -n "$name" ]]` |
-| `=` or `==` | Strings match | `[[ "$name" == 'john' ]]` |
-| `!=` | Strings differ | `[[ "$name" != 'john' ]]` |
-| `-eq` | Numbers equal | `[[ "$count" -eq 0 ]]` |
-| `-ne` | Numbers differ | `[[ "$count" -ne 0 ]]` |
-| `-gt` | Greater than | `[[ "$usage" -gt 80 ]]` |
-| `-ge` | Greater than or equal | `[[ "$usage" -ge 80 ]]` |
-| `-lt` | Less than | `[[ "$memory" -lt 500 ]]` |
-| `-le` | Less than or equal | `[[ "$memory" -le 500 ]]` |
-| `-d` | Directory exists | `[[ -d /home ]]` |
-| `-f` | Regular file exists | `[[ -f /etc/hosts ]]` |
-| `-e` | Path exists | `[[ -e /etc/hosts ]]` |
-| `-r` | Readable by current process | `[[ -r /etc/hosts ]]` |
-| `-w` | Writable by current process | `[[ -w /tmp ]]` |
-| `-x` | Executable or searchable | `[[ -x /bin/bash ]]` |
-| `-L` | Symbolic link | `[[ -L "$path" ]]` |
-| `!` | Logical NOT | `[[ ! -d /missing ]]` |
-| `&&` | Logical AND | `[[ -d /home && -r /home ]]` |
-| `\|\|` | Logical OR | `[[ -z "$name" \|\| "$name" == root ]]` |
-
-File permission tests depend on the process's privileges. `-f` does not check the validity of file contents. String comparisons are case-sensitive by default. In `[[ ]]`, an unquoted right-hand pattern such as `*.txt` can match filenames; quoting it makes it literal.
-
-An empty string and an unset variable are different. `-z` normally treats both as empty when expanded. `${NAME-}` safely expands an unset variable to an empty string even with `set -u`. On Bash 4.2 or newer, `[[ -v NAME ]]` checks whether a variable is set. A string containing spaces is not empty.
-
-Three ways to check a regular file:
-
-```bash
-test -f /etc/hosts
-[ -f /etc/hosts ]
-[[ -f /etc/hosts ]]
-```
-
-Each returns status 0 when true and 1 when false for this test. `test` has no closing bracket. `[ ]` requires its closing bracket as a separate argument. `[[ ]]` is Bash syntax.
-
-### Practical example: disk usage
-
-```bash
-disk_usage=$(df -Ph / | awk 'NR==2 {print $5}' | tr -d '%')
-if [[ "$disk_usage" -gt 80 ]]; then
-    echo "WARNING: High disk usage: ${disk_usage}%"
-else
-    echo "OK: Disk usage: ${disk_usage}%"
-fi
-```
-
-`df -h` displays human-readable filesystem sizes. `-P` keeps the output in a predictable format. `/` selects the root filesystem. The pipe `|` sends output to the next command. `awk` selects the second record (`NR==2`) and fifth field (`$5`). `tr -d '%'` removes the percent sign. `$(...)` captures command output into a variable. Exactly 80 does not trigger `-gt 80`.
-
-### Practical example: available memory
-
-```bash
-available_memory=$(free -m | awk '/^Mem:/ {print $7}')
-if [[ "$available_memory" -lt 500 ]]; then
-    echo "WARNING: Low memory: ${available_memory} MiB available"
-else
-    echo "OK: ${available_memory} MiB available"
-fi
-```
-
-`free -m` displays memory in MiB. `^Mem:` matches a line beginning with `Mem:`. On the lab's modern Linux output, field seven is available memory, which estimates memory available to new applications without swapping. It is different from completely unused memory. Exactly 500 does not trigger the warning. These two examples assume successful commands and numeric output; production monitoring must validate both.
-
-## 6. Functions and stream redirection
+Open your lab script with `vi poofuser.sh`. The first line, `#!/bin/bash`, tells Linux to use Bash when executing the file directly. Lines starting with `#` are comments (except the shebang). `ARCHIVE_DIR='/archive'` assigns a string to a variable without creating a directory. Use `"${ARCHIVE_DIR}"` to retrieve its value safely. Run `chmod +x poofuser.sh` to make the script executable.
 
 A function groups commands under a reusable name.
 
@@ -246,7 +69,7 @@ cat error.log
 
 `cat` displays file contents. `>/dev/null 2>&1` discards both output streams; order matters because stderr is redirected to the current stdout destination.
 
-## 7. Arguments and exit statuses
+## 3. Arguments and exit statuses
 
 For `./poofuser.sh -dra john alice`:
 
@@ -269,7 +92,7 @@ fi
 
 `exit 1` ends the script with a failure status. `return 1` exits a function rather than the entire script. `echo $?` shows the status of the immediately preceding command. Status 0 means success, 1 is commonly used for failure, and 127 means command not found.
 
-## 8. Process options with getopts
+## 4. Process options with getopts
 
 Start with three flags, stored as strings:
 
@@ -297,7 +120,7 @@ For `-dra john alice`, getopts reads d, r and a, then `shift` removes the combin
 
 The strings `true` and `false` here are flags, not a special Bash Boolean data type. We compare them explicitly.
 
-## 9. Root privileges and account information
+## 5. Root privileges and account information
 
 ```bash
 if [[ "$EUID" -ne 0 ]]; then
@@ -337,7 +160,7 @@ HOME_DIR=$(echo "$USER_RECORD" | cut -d ':' -f 6)
 
 The script checks for an empty record, protects UIDs below 1000 (the assumed lab convention), and refuses to process the account identified by `SUDO_USER`. UID thresholds alone are not a complete service-account protection policy.
 
-## 10. Process multiple users with a for loop
+## 6. Process multiple users with a for loop
 
 ```bash
 for USERNAME in john alice bob; do
@@ -363,7 +186,7 @@ exit "$EXIT_STATUS"
 
 `continue` skips the current iteration, not the entire script. The status variable remembers any failure even if later users succeed. `break`, by contrast, exits the loop entirely.
 
-## 11. Archive and protect user data
+## 7. Archive and protect user data
 
 ```bash
 sudo mkdir -p -m 700 /archive
@@ -407,7 +230,7 @@ Use an existing disposable account for this demonstration. The fixed example arc
 
 `${HOME_DIR#/}` removes one leading slash from the home path. This stores `home/john` rather than an absolute path. Listing an archive verifies readability, not that every original file was captured or that recovery is complete. If archive creation or listing fails, the script skips account deletion for that user.
 
-## 12. Expire or delete an account
+## 8. Expire or delete an account
 
 ```bash
 sudo chage -E 0 john
@@ -428,7 +251,7 @@ sudo userdel -r john
 
 `-r` also removes the home directory and mail spool. These are alternative demonstrations: do not run both against the same already-deleted account. Never use force to bypass a failed deletion in this exercise.
 
-## 13. Complete reference script
+## 9. Complete reference script
 
 Build and test each earlier section before comparing your work with this reference. The following is the classroom version used in the walkthrough.
 
@@ -616,7 +439,7 @@ exit "${EXIT_STATUS}"
 - `stat -c '%u:%a'` must return `0:700` for the archive directory to pass the check.
 - A failed archive verification leaves the suspect archive in place for inspection; it must not be treated as a valid backup.
 
-## 14. Build the script in stages
+## 10. Build the script in stages
 
 Do not begin by running the entire destructive script. Use these checkpoints:
 
@@ -630,7 +453,7 @@ Do not begin by running the entire destructive script. Use these checkpoints:
 
 After every stage run `bash -n poofuser.sh`. For debugging a non-destructive stage, use `bash -x poofuser.sh -dra john`. `-x` traces commands as they execute; it is not a dry run. Do not trace secrets or run destructive stages merely to inspect them.
 
-## 15. Functional testing
+## 11. Functional testing
 
 Use fresh disposable account names for each test. Check `id NAME` first and do not reuse existing accounts or home directories. Create accounts with `sudo useradd -m NAME` only when the name and home path are unused.
 
@@ -695,7 +518,7 @@ These are proposed tests, not all verified during the workshop. Use a disposable
 
 Review the UID and own-account protections without targeting real administrator accounts. Test archive failures with disposable accounts and an isolated lab archive path rather than changing shared storage permissions.
 
-## 16. Restore archived files
+## 12. Restore archived files
 
 Restoring into a separate directory avoids overwriting original files. Use a fresh, root-controlled destination. The following uses the actual Eric archive from the workshop; substitute your own filename.
 
@@ -707,7 +530,7 @@ sudo ls -la /restore-test/home/eric/
 
 `ls -a` includes hidden files. The observed restoration contained `.bash_logout`, `.bash_profile`, and `.bashrc`. Numeric UID/GID values appeared because Eric's account was deleted. Extraction restores files, not the account itself. Only extract trusted archives into a safe destination.
 
-## 17. Troubleshooting the errors we encountered
+## 13. Troubleshooting the errors we encountered
 
 | Symptom | Explanation | Action |
 |---|---|---|
@@ -725,53 +548,7 @@ sudo ls -la /restore-test/home/eric/
 
 Use `cat -n poofuser.sh` to display numbered lines. `bash -x` can help locate an unexpected function call, but executes commands. Use `bash -n` first for safe syntax checking.
 
-## 18. Save your work with Git
-
-On your personal computer, from your cloned personal fork, save your script in the assigned project location. This example assumes `07-final-project/poofuser.sh` is the intended path. Verify your branch and remote first.
-
-```bash
-git status
-git branch --show-current
-git remote -v
-git add 07-final-project/poofuser.sh
-git diff --cached
-git commit -m "Complete Linux user offboarding project"
-git push origin main
-```
-
-`git status` shows changes. `git branch --show-current` shows the current branch. `git remote -v` displays remote URLs; origin should be your personal fork. `git add` stages the selected file. `git diff --cached` reviews staged changes. `git commit -m` records a snapshot with a message. `git push` uploads commits. The example assumes you are on main.
-
-On the Linux lab, enter your clone, confirm it is clean and on main, then run:
-
-```bash
-git status
-git branch --show-current
-git pull --ff-only origin main
-bash -n 07-final-project/poofuser.sh
-```
-
-`--ff-only` permits only a fast-forward update, avoiding an unexpected merge commit. Correct errors on your personal computer, commit and push again, then pull into the lab. Never commit archived user data, credentials or sensitive account records.
-
-## 19. Knowledge check
-
-1. Why does defining a function not display anything?
-2. What is the difference between `$0`, `$#` and `"$@"`?
-3. Why do we quote variable expansions?
-4. What does `getopts dra OPTION` do?
-5. Why must we shift after processing options?
-6. Why does the script check EUID?
-7. What is the difference between `-d` as a script option and `-d` inside `[[ ]]`?
-8. Why do we archive before deleting?
-9. Why does `mkdir -p -m 700` not repair an existing directory?
-10. Why does the final status remain 1 when a later user succeeds?
-11. What is the difference between account expiration and deletion?
-12. Why can a deleted user's home show a numeric owner?
-
-### Answers
-
-1. A function must be called. 2. Script name, argument count, separate arguments. 3. Preserve values and prevent unwanted splitting and globbing. 4. Parse short options d, r and a. 5. Leave only usernames for the loop. 6. Account operations require elevated privileges. 7. The script option requests deletion; the file test checks for a directory. 8. Preserve data before destructive operations. 9. The mode applies to newly created directories. 10. The aggregate status remembers a failure. 11. Expiration leaves the account present; deletion removes its account record. 12. Files store numeric ownership identifiers.
-
-## 20. Completion checklist and limitations
+## 14. Completion checklist and limitations
 
 - [ ] Explain the script without reading the reference word for word.
 - [ ] Demonstrate usage and option parsing.
@@ -781,7 +558,6 @@ bash -n 07-final-project/poofuser.sh
 - [ ] Restore files into a separate directory.
 - [ ] Process multiple users and demonstrate partial failure.
 - [ ] Explain exit statuses 0, 1 and 127.
-- [ ] Save the project to your personal Git repository.
 
 The live walkthrough confirmed the major functional scenarios, archive extraction, partial failure handling and Bash syntax validation. ShellCheck was skipped. The combined archive-and-delete-without-home-removal option and all negative security cases were not independently demonstrated in the supplied logs.
 
